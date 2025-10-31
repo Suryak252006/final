@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CP Tracker — Single File App</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:rgba(255,255,255,0.85); --border:rgba(2,6,23,0.06);
+      --muted:#6b7280; --accent:#0ea5a4; --accent-2:#06b6d4; --glass:rgba(255,255,255,0.6);
+      --text:#0f1724;
+      --success:#10b981; --warn:#f59e0b; --danger:#ef4444;
+      --shadow:0 8px 28px rgba(2,6,23,0.06);
+    }
+    [data-theme="dark"]{
+      --bg:#07101a; --card:rgba(18,25,36,0.78); --border:rgba(255,255,255,0.04);
+      --muted:#9ca3af; --accent:#06b6d4; --accent-2:#0891b2; --glass:rgba(255,255,255,0.02);
+      --text:#e6eef6;
+      --success:#34d399; --warn:#fb923c; --danger:#fb7185;
+      --shadow:0 10px 30px rgba(2,6,23,0.6);
+    }
+
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+    body{padding:28px;display:flex;justify-content:center}
+
+    .app{width:100%;max-width:1180px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 6px 18px rgba(14,165,164,0.18)}
+    h1{margin:0;font-size:18px}
+    .sub{font-size:13px;color:var(--muted)}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    .searchWrap{display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--border);padding:6px;border-radius:10px}
+    input[type=search]{border:0;background:transparent;padding:8px 6px;outline:none;width:260px;color:inherit}
+    select{padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);outline:none}
+    .btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+    .btn.small{padding:6px 8px;font-size:13px;border-radius:8px}
+    .toggle-theme{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);cursor:pointer}
+
+    .grid{display:grid;grid-template-columns:1fr 380px;gap:18px;margin-top:18px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow);backdrop-filter:blur(6px)}
+    .stats{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .statItem{display:flex;flex-direction:column;gap:6px}
+    .statBig{font-size:20px;font-weight:700}
+    .progressWrap{width:220px;height:12px;background:transparent;border-radius:999px;border:1px solid var(--border);overflow:hidden}
+    .progressBar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%;transition:width 400ms ease}
+
+    .list{max-height:66vh;overflow:auto;margin-top:12px;border-radius:10px;padding:0}
+    table{width:100%;border-collapse:collapse}
+    thead th{position:sticky;top:0;background:transparent;padding:12px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+    tbody td{padding:12px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+    tbody tr{transition:background 160ms}
+    tbody tr:hover{background:linear-gradient(90deg, rgba(14,165,164,0.04), transparent)}
+    a.selectLink{color:inherit;text-decoration:none;font-weight:600}
+    .tiny{font-size:12px;color:var(--muted)}
+
+    .chip{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;background:rgba(0,0,0,0.06)}
+    .chip.diff-easy{background:rgba(16,185,129,0.12);color:var(--success);font-weight:600}
+    .chip.diff-medium{background:rgba(245,158,11,0.08);color:var(--warn);font-weight:600}
+    .chip.diff-hard{background:rgba(239,68,68,0.08);color:var(--danger);font-weight:600}
+
+    .detail .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .detail textarea{min-height:110px}
+    .detail .actions{display:flex;gap:8px}
+    .detail .tiny{margin-top:6px}
+
+    .fab{position:fixed;right:28px;bottom:28px;background:var(--accent);color:white;border-radius:50%;width:62px;height:62px;border:none;font-size:28px;box-shadow:0 14px 40px rgba(14,165,164,0.16);cursor:pointer}
+
+    /* modal */
+    #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:80}
+    #modal > .dialog{width:640px;background:var(--card);border-radius:12px;padding:18px;border:1px solid var(--border);box-shadow:var(--shadow);max-height:86vh;overflow:auto}
+    #modal label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    #modal input, #modal select, #modal textarea{margin-bottom:10px}
+
+    .hidden{display:none !important}
+    .muted{color:var(--muted)}
+    footer{margin-top:16px;text-align:center;font-size:12px;color:var(--muted)}
+    .miniBtn{background:transparent;border:1px solid var(--border);padding:6px 8px;border-radius:8px;cursor:pointer}
+    .link{color:var(--accent-2);text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="app" id="app" data-theme="light">
+    <header>
+      <div class="brand">
+        <div class="logo">CP</div>
+        <div>
+          <h1>CP Tracker</h1>
+          <div class="sub">Personal coding problem tracker — local-first & portable</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="searchWrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <input id="search" type="search" placeholder="Search title, notes, tags..." />
+        </div>
+
+        <select id="filterStatus"><option value="">All status</option><option>To Do</option><option>In Progress</option><option>Solved</option><option>Needs Revision</option></select>
+        <button id="exportBtn" class="btn small">Export</button>
+        <button id="importBtn" class="btn small ghost">Import</button>
+        <button id="themeBtn" class="toggle-theme">Dark</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: list + stats -->
+      <div>
+        <div class="card stats">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="statItem"><div class="statBig" id="totalCount">0</div><div class="tiny">Total problems</div></div>
+            <div class="statItem"><div class="statBig" id="solvedCount">0</div><div class="tiny">Solved</div></div>
+            <div class="statItem"><div class="statBig" id="totalTime">0m</div><div class="tiny">Time spent</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="progressWrap"><div id="progressBar" class="progressBar"></div></div>
+            <div class="tiny" id="progressLabel">0%</div>
+          </div>
+        </div>
+
+        <div class="card list" style="margin-top:12px">
+          <table>
+            <thead>
+              <tr><th>Title</th><th class="tiny">Plat</th><th class="tiny">Diff</th><th class="tiny">Time</th><th></th></tr>
+            </thead>
+            <tbody id="problemsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- RIGHT: detail panel -->
+      <div>
+        <div class="card detail">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong id="detailTitle">No problem selected</strong>
+              <div id="detailMeta" class="tiny muted">Select a problem to see details</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="addBtn" class="btn small">+ Add</button>
+              <button id="editBtn" class="miniBtn hidden">Edit</button>
+              <button id="deleteBtn" class="miniBtn hidden">Delete</button>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+            <div>
+              <button id="timerStart" class="miniBtn hidden">▶ Start</button>
+              <button id="timerPause" class="miniBtn hidden">⏸ Pause</button>
+            </div>
+            <div class="tiny">Time: <strong id="detailTime">0m</strong></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label class="tiny">Notes</label>
+            <textarea id="detailNotes" readonly></textarea>
+          </div>
+
+          <div style="margin-top:10px">
+            <label class="tiny">Revisions</label>
+            <div id="revisions" class="tiny muted">—</div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <div class="tiny">Last activity: <span id="lastActivity">—</span></div>
+            <div style="display:flex;gap:8px">
+              <button id="markSolved" class="btn small hidden">Mark Solved</button>
+              <button id="addRevision" class="btn small ghost hidden">Add Revision</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Import / Export</strong>
+            <div>
+              <input id="importFile" type="file" accept="application/json" class="hidden" />
+            </div>
+          </div>
+          <div class="tiny muted" style="margin-top:8px">Export JSON to back up. Import will merge records by id.</div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Built to the PRD — copy this file and open in a browser. (PWA: Add to home screen)</footer>
+
+    <!-- FAB -->
+    <button id="fabAdd" class="fab" title="Add problem">+</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden" aria-hidden="true">
+    <div class="dialog">
+      <h3 id="modalTitle">Add problem</h3>
+      <div style="display:grid;grid-template-columns:1fr 160px;gap:10px;margin-top:10px">
+        <div>
+          <label>Title</label>
+          <input id="m_title" />
+        </div>
+        <div>
+          <label>Platform</label>
+          <input id="m_platform" />
+        </div>
+        <div style="grid-column:1/span2">
+          <label>Link</label>
+          <input id="m_link" placeholder="https://..." />
+        </div>
+        <div>
+          <label>Difficulty</label>
+          <select id="m_diff"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="m_status"><option>To Do</option><option>In Progress</option><option>Solved</option><option>Needs Revision</option></select>
+        </div>
+        <div style="grid-column:1/span2">
+          <label>Tags (comma separated)</label>
+          <input id="m_tags" />
+        </div>
+        <div style="grid-column:1/span2">
+          <label>Notes (markdown)</label>
+          <textarea id="m_notes"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <button id="modalCancel" class="miniBtn">Cancel</button>
+        <button id="modalSave" class="btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    function uuidv4(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0,v=c=='x'?r:(r&0x3|0x8);return v.toString(16);});}
+    function nowISO(){ return new Date().toISOString(); }
+    function formatDuration(s){ if(!s) return '0m'; const m=Math.round(s/60); if(m<60) return m+'m'; const h=Math.floor(m/60); const rm=m%60; return h+'h '+rm+'m'; }
+    function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // ---------- IndexedDB wrapper ----------
+    const DB = (()=>{
+      const name='cptracker',store='problems',version=1;
+      let db=null;
+      function open(){
+        if(!('indexedDB' in window)) return Promise.resolve(null);
+        return new Promise((res,rej)=>{
+          const req=indexedDB.open(name,version);
+          req.onupgradeneeded = e => { const d=e.target.result; if(!d.objectStoreNames.contains(store)) d.createObjectStore(store,{keyPath:'id'}); };
+          req.onsuccess = e => { db=e.target.result; res(db); };
+          req.onerror = e => { console.warn('IDB open error',e); res(null); };
+        });
+      }
+      function put(item){
+        if(!db) return fallbackPut(item);
+        return new Promise((res)=>{ const tx=db.transaction(store,'readwrite'); const st=tx.objectStore(store); st.put(item); tx.oncomplete=()=>res(true); tx.onerror=()=>res(false); });
+      }
+      function getAll(){
+        if(!db) return fallbackGetAll();
+        return new Promise((res)=>{ const tx=db.transaction(store,'readonly'); const st=tx.objectStore(store); const req=st.getAll(); req.onsuccess=()=>res(req.result || []); req.onerror=()=>res([]); });
+      }
+      function clear(){ if(!db){localStorage.removeItem('cptracker:data'); return Promise.resolve();} return new Promise((res)=>{ const tx=db.transaction(store,'readwrite'); tx.objectStore(store).clear(); tx.oncomplete=()=>res(); tx.onerror=()=>res(); }); }
+      // fallback helpers
+      function fallbackGetAll(){ try{ const raw=localStorage.getItem('cptracker:data'); return Promise.resolve(raw?JSON.parse(raw):[]);}catch(e){return Promise.resolve([]);} }
+      function fallbackPut(item){ return fallbackGetAll().then(arr=>{ const i=arr.findIndex(x=>x.id===item.id); if(i>=0) arr[i]=item; else arr.push(item); localStorage.setItem('cptracker:data',JSON.stringify(arr)); return true; }); }
+      return {open,put,getAll,clear};
+    })();
+
+    // ---------- App state & refs ----------
+    const state={problems:[],selected:null,theme:'light'};
+    const refs = {
+      problemsTbody:document.getElementById('problemsTbody'),
+      totalCount:document.getElementById('totalCount'),
+      solvedCount:document.getElementById('solvedCount'),
+      totalTime:document.getElementById('totalTime'),
+      detailTitle:document.getElementById('detailTitle'),
+      detailMeta:document.getElementById('detailMeta'),
+      detailNotes:document.getElementById('detailNotes'),
+      detailTime:document.getElementById('detailTime'),
+      revisions:document.getElementById('revisions'),
+      lastActivity:document.getElementById('lastActivity'),
+      addBtn:document.getElementById('addBtn'),
+      modal:document.getElementById('modal'),
+      modalTitle:document.getElementById('modalTitle'),
+      modalSave:document.getElementById('modalSave'),
+      modalCancel:document.getElementById('modalCancel'),
+      m_title:document.getElementById('m_title'),
+      m_platform:document.getElementById('m_platform'),
+      m_link:document.getElementById('m_link'),
+      m_diff:document.getElementById('m_diff'),
+      m_status:document.getElementById('m_status'),
+      m_tags:document.getElementById('m_tags'),
+      m_notes:document.getElementById('m_notes'),
+      search:document.getElementById('search'),
+      filterStatus:document.getElementById('filterStatus'),
+      exportBtn:document.getElementById('exportBtn'),
+      importBtn:document.getElementById('importBtn'),
+      importFile:document.getElementById('importFile'),
+      themeBtn:document.getElementById('themeBtn'),
+      editBtn:document.getElementById('editBtn'),
+      deleteBtn:document.getElementById('deleteBtn'),
+      timerStart:document.getElementById('timerStart'),
+      timerPause:document.getElementById('timerPause'),
+      markSolved:document.getElementById('markSolved'),
+      addRevision:document.getElementById('addRevision'),
+      fabAdd:document.getElementById('fabAdd'),
+      progressBar:document.getElementById('progressBar'),
+      progressLabel:document.getElementById('progressLabel')
+    };
+
+    // ---------- Sample data fallback ----------
+    function sampleData(){
+      return [{
+        id:uuidv4(),
+        title:'Two Sum',
+        link:'https://leetcode.com/problems/two-sum/',
+        platform:'LeetCode',
+        difficulty:'Easy',
+        tags:['array','hashmap'],
+        status:'Solved',
+        timeSpentSeconds:1800,
+        timerRunning:false,
+        startAt:null,
+        createdAt:nowISO(),
+        updatedAt:nowISO(),
+        revisions:[{date:nowISO(),notes:'Reviewed'}],
+        notes:'Learned hash map approach'
+      }];
+    }
+
+    // ---------- Load DB & render ----------
+    (async()=>{
+      await DB.open();
+      await loadAll();
+      render();
+    })();
+
+    async function loadAll(){
+      const arr = await DB.getAll();
+      state.problems = arr.length ? arr : sampleData();
+      // ensure fields for each
+      state.problems = state.problems.map(p=>({
+        ...{id:uuidv4(),title:'',platform:'',link:'',difficulty:'Easy',tags:[],status:'To Do',timeSpentSeconds:0,timerRunning:false,startAt:null,createdAt:nowISO(),updatedAt:nowISO(),revisions:[],notes:''},
+        ...p
+      }));
+    }
+
+    async function saveProblem(p){
+      p.updatedAt = nowISO();
+      await DB.put(p);
+      const idx = state.problems.findIndex(x=>x.id===p.id);
+      if(idx>=0) state.problems[idx]=p; else state.problems.push(p);
+      render();
+    }
+
+    // ---------- Renderers ----------
+    function render(){
+      renderList();
+      renderStats();
+      renderDetail();
+    }
+
+    function renderList(){
+      const q = refs.search.value.trim().toLowerCase();
+      const statusFilter = refs.filterStatus.value;
+      refs.problemsTbody.innerHTML = '';
+      const rows = state.problems.filter(p=>{
+        if(statusFilter && p.status !== statusFilter) return false;
+        if(!q) return true;
+        return (p.title||'').toLowerCase().includes(q) || (p.notes||'').toLowerCase().includes(q) || (p.tags||[]).join(',').toLowerCase().includes(q);
+      }).sort((a,b)=> new Date(b.updatedAt) - new Date(a.updatedAt));
+
+      for(const p of rows){
+        const tr = document.createElement('tr');
+        const tagsHtml = (p.tags||[]).slice(0,3).map(t=>`<span class="chip">${escapeHtml(t)}</span>`).join(' ');
+        const diffClass = p.difficulty === 'Easy' ? 'diff-easy' : p.difficulty === 'Medium' ? 'diff-medium' : 'diff-hard';
+        tr.innerHTML = `
+          <td style="max-width:320px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <a href="${p.link||'#'}" target="_blank" rel="noopener" class="selectLink" data-id="${p.id}">${escapeHtml(p.title||'Untitled')}</a>
+                <div class="tiny">${escapeHtml(p.status||'')}</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="tiny">${tagsHtml}</div>
+                <div style="flex:1"></div>
+                <div><span class="chip ${diffClass}">${escapeHtml(p.difficulty||'')}</span></div>
+              </div>
+            </div>
+          </td>
+          <td class="tiny">${escapeHtml(p.platform||'')}</td>
+          <td class="tiny">${escapeHtml(p.difficulty||'')}</td>
+          <td class="tiny">${formatDuration(p.timeSpentSeconds||0)}</td>
+          <td style="text-align:right"><button class="miniBtn startBtn" data-id="${p.id}">▶</button></td>
+        `;
+        refs.problemsTbody.appendChild(tr);
+      }
+
+      // attach listeners
+      document.querySelectorAll('.selectLink').forEach(a=>a.onclick = (e)=>{ e.preventDefault(); selectProblem(a.dataset.id); });
+      document.querySelectorAll('.startBtn').forEach(b=>b.onclick = (e)=>{ toggleTimer(b.dataset.id); });
+    }
+
+    function renderStats(){
+      refs.totalCount.textContent = state.problems.length;
+      const solved = state.problems.filter(p=>p.status==='Solved').length;
+      refs.solvedCount.textContent = solved;
+      const totalSec = state.problems.reduce((a,b)=>a+(b.timeSpentSeconds||0),0);
+      refs.totalTime.textContent = formatDuration(totalSec);
+      // progress bar
+      const pct = state.problems.length ? Math.round((solved/state.problems.length)*100) : 0;
+      refs.progressBar.style.width = pct + '%';
+      refs.progressLabel.textContent = pct + '%';
+    }
+
+    function selectProblem(id){
+      const p = state.problems.find(x=>x.id===id);
+      state.selected = p || null;
+      renderDetail();
+      // scroll detail into view on small screens
+      if(window.innerWidth < 900) window.scrollTo({top:document.getElementById('app').offsetTop, behavior:'smooth'});
+    }
+
+    function renderDetail(){
+      const p = state.selected;
+      if(!p){
+        refs.detailTitle.textContent = 'No problem selected';
+        refs.detailMeta.textContent = 'Select a problem to see details';
+        refs.detailNotes.value = '';
+        refs.detailTime.textContent = '0m';
+        refs.revisions.innerHTML = '—';
+        refs.lastActivity.textContent = '—';
+        refs.editBtn.classList.add('hidden'); refs.deleteBtn.classList.add('hidden'); refs.timerStart.classList.add('hidden'); refs.timerPause.classList.add('hidden'); refs.markSolved.classList.add('hidden'); refs.addRevision.classList.add('hidden');
+        return;
+      }
+      refs.detailTitle.textContent = p.title || 'Untitled';
+      refs.detailMeta.innerHTML = `<div class="tiny">${escapeHtml(p.platform||'')} • ${escapeHtml(p.difficulty||'')} • ${escapeHtml(p.status||'')}</div>`;
+      refs.detailNotes.value = p.notes || '';
+      let displayTime = p.timeSpentSeconds || 0;
+      if(p.timerRunning && p.startAt) displayTime += Math.floor((Date.now() - new Date(p.startAt).getTime())/1000);
+      refs.detailTime.textContent = formatDuration(displayTime);
+      refs.revisions.innerHTML = (p.revisions && p.revisions.length) ? p.revisions.map(r=>`<div>${new Date(r.date).toLocaleString()} — ${escapeHtml(r.notes||'')}</div>`).join('') : '—';
+      refs.lastActivity.textContent = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—';
+      refs.editBtn.classList.remove('hidden'); refs.deleteBtn.classList.remove('hidden'); refs.markSolved.classList.remove('hidden'); refs.addRevision.classList.remove('hidden');
+      if(p.timerRunning){ refs.timerStart.classList.add('hidden'); refs.timerPause.classList.remove('hidden'); } else { refs.timerPause.classList.add('hidden'); refs.timerStart.classList.remove('hidden'); }
+    }
+
+    // ---------- Timer logic ----------
+    let timerInterval=null;
+
+    async function toggleTimer(id){
+      const p = state.problems.find(x=>x.id===id);
+      if(!p) return;
+      if(p.timerRunning){
+        // pause
+        const elapsed = Math.floor((Date.now() - new Date(p.startAt).getTime())/1000);
+        p.timeSpentSeconds = (p.timeSpentSeconds||0) + Math.max(0,elapsed);
+        p.timerRunning = false; p.startAt = null; p.updatedAt = nowISO();
+        await saveProblem(p);
+        stopTimerLoop();
+        render();
+      } else {
+        // stop other timers
+        for(const other of state.problems){
+          if(other.timerRunning){
+            const e = Math.floor((Date.now() - new Date(other.startAt).getTime())/1000);
+            other.timeSpentSeconds = (other.timeSpentSeconds||0) + Math.max(0,e);
+            other.timerRunning = false; other.startAt = null; await DB.put(other);
+          }
+        }
+        p.timerRunning = true; p.startAt = new Date().toISOString(); await saveProblem(p);
+        startTimerLoop();
+        render();
+      }
+    }
+
+    function startTimerLoop(){
+      if(timerInterval) return;
+      timerInterval = setInterval(()=>{
+        const running = state.problems.find(x=>x.timerRunning);
+        const p = state.selected && state.selected.timerRunning ? state.selected : running;
+        if(p){
+          const elapsed = Math.floor((Date.now() - new Date(p.startAt).getTime())/1000);
+          refs.detailTime.textContent = formatDuration((p.timeSpentSeconds||0)+elapsed);
+        }
+      }, 1000);
+    }
+
+    function stopTimerLoop(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+
+    // ---------- UI interactions ----------
+    refs.addBtn.onclick = ()=>openModal();
+    refs.fabAdd.onclick = ()=>openModal();
+    refs.modalCancel.onclick = closeModal;
+    refs.modalSave.onclick = modalSave;
+    refs.search.oninput = renderList;
+    refs.filterStatus.onchange = renderList;
+    refs.exportBtn.onclick = exportJSON;
+    refs.importBtn.onclick = ()=>refs.importFile.click();
+    refs.importFile.onchange = importFile;
+    refs.themeBtn.onclick = toggleTheme;
+    refs.editBtn.onclick = ()=>openModal(state.selected);
+    refs.deleteBtn.onclick = deleteSelected;
+    refs.timerStart.onclick = ()=>state.selected && toggleTimer(state.selected.id);
+    refs.timerPause.onclick = ()=>state.selected && toggleTimer(state.selected.id);
+    refs.markSolved.onclick = markSolved;
+    refs.addRevision.onclick = addRevision;
+
+    // keyboard shortcuts
+    document.addEventListener('keydown', e=>{
+      if(e.key === 'n') openModal();
+      if(e.key === '/' && document.activeElement !== refs.search){ e.preventDefault(); refs.search.focus(); }
+    });
+
+    async function openModal(p){
+      refs.modal.classList.remove('hidden'); refs.modal.setAttribute('aria-hidden','false');
+      if(p){
+        refs.modalTitle.textContent = 'Edit problem';
+        refs.m_title.value = p.title||'';
+        refs.m_platform.value = p.platform||'';
+        refs.m_link.value = p.link||'';
+        refs.m_diff.value = p.difficulty||'Easy';
+        refs.m_status.value = p.status||'To Do';
+        refs.m_tags.value = (p.tags||[]).join(',');
+        refs.m_notes.value = p.notes||'';
+        refs.modal.dataset.editId = p.id;
+      } else {
+        refs.modalTitle.textContent = 'Add problem';
+        refs.m_title.value=''; refs.m_platform.value=''; refs.m_link.value=''; refs.m_diff.value='Easy'; refs.m_status.value='To Do'; refs.m_tags.value=''; refs.m_notes.value='';
+        delete refs.modal.dataset.editId;
+      }
+    }
+
+    function closeModal(){ refs.modal.classList.add('hidden'); refs.modal.setAttribute('aria-hidden','true'); }
+
+    async function modalSave(){
+      const editId = refs.modal.dataset.editId;
+      if(editId){
+        const p = state.problems.find(x=>x.id===editId);
+        if(!p) return;
+        p.title = refs.m_title.value.trim();
+        p.platform = refs.m_platform.value.trim();
+        p.link = refs.m_link.value.trim();
+        p.difficulty = refs.m_diff.value;
+        p.status = refs.m_status.value;
+        p.tags = refs.m_tags.value.split(',').map(s=>s.trim()).filter(Boolean);
+        p.notes = refs.m_notes.value;
+        p.updatedAt = nowISO();
+        await saveProblem(p);
+      } else {
+        const p = {
+          id: uuidv4(),
+          title: refs.m_title.value.trim() || 'Untitled',
+          platform: refs.m_platform.value.trim(),
+          link: refs.m_link.value.trim(),
+          difficulty: refs.m_diff.value,
+          status: refs.m_status.value,
+          tags: refs.m_tags.value.split(',').map(s=>s.trim()).filter(Boolean),
+          notes: refs.m_notes.value,
+          timeSpentSeconds: 0,
+          timerRunning: false,
+          startAt: null,
+          createdAt: nowISO(),
+          updatedAt: nowISO(),
+          revisions: []
+        };
+        await saveProblem(p);
+      }
+      closeModal();
+    }
+
+    async function deleteSelected(){
+      if(!state.selected) return;
+      if(!confirm('Delete this problem?')) return;
+      state.problems = state.problems.filter(x=>x.id !== state.selected.id);
+      await DB.clear();
+      for(const p of state.problems) await DB.put(p);
+      state.selected = null;
+      render();
+    }
+
+    async function markSolved(){
+      if(!state.selected) return;
+      state.selected.status = 'Solved';
+      state.selected.updatedAt = nowISO();
+      await saveProblem(state.selected);
+    }
+
+    async function addRevision(){
+      if(!state.selected) return;
+      const note = prompt('Revision notes (short):');
+      if(!note) return;
+      state.selected.revisions = state.selected.revisions || [];
+      state.selected.revisions.push({date: nowISO(), notes: note});
+      state.selected.updatedAt = nowISO();
+      await saveProblem(state.selected);
+    }
+
+    async function exportJSON(){
+      const payload = { meta:{version:'1.0', exportedAt: nowISO()}, problems: state.problems };
+      const blob = new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'cptracker-export-'+(new Date()).toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    async function importFile(e){
+      const f = e.target.files[0];
+      if(!f) return;
+      const txt = await f.text();
+      try{
+        const data = JSON.parse(txt);
+        const incoming = data.problems || [];
+        for(const p of incoming){
+          const existing = state.problems.find(x=>x.id === p.id);
+          if(existing){
+            if(new Date(p.updatedAt) > new Date(existing.updatedAt)) state.problems[state.problems.indexOf(existing)] = p;
+          } else state.problems.push(p);
+        }
+        await DB.clear();
+        for(const p of state.problems) await DB.put(p);
+        await loadAll();
+        render();
+        alert('Import complete');
+      }catch(err){ alert('Invalid JSON'); }
+      refs.importFile.value = '';
+    }
+
+    function toggleTheme(){
+      const el=document.getElementById('app');
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      el.setAttribute('data-theme', state.theme);
+      refs.themeBtn.textContent = state.theme === 'light' ? 'Dark' : 'Light';
+    }
+
+    // autosave (best effort)
+    setInterval(async ()=>{ for(const p of state.problems) await DB.put(p); }, 30_000);
+
+    // save on unload
+    window.addEventListener('beforeunload', async ()=>{ for(const p of state.problems) await DB.put(p); });
+
+    // initialize theme button text
+    document.getElementById('app').setAttribute('data-theme', state.theme);
+    refs.themeBtn.textContent = state.theme === 'light' ? 'Dark' : 'Light';
+  </script>
+</body>
+</html>
